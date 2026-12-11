@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Transkribiert eine Audio-/Videodatei mit dem lokalen Whisper-Server.
+#
+#   transkribieren DATEI [-l SPRACHE] [-f FORMAT] [-o AUSGABE]
+#
+#   -l  Sprachcode (de, en, ...) oder "auto"; Standard: Einstellung des Servers
+#   -f  text (Standard), srt, vtt, json, verbose_json
+#   -o  Ausgabedatei; Standard: neben der Audiodatei, z. B. aufnahme.m4a -> aufnahme.txt
+#
+# Das Transkript wird gespeichert und zusätzlich ausgegeben.
+# URL und Schlüssel kommen aus /etc/whisper.env (überschreibbar per WHISPER_URL / WHISPER_API_KEY).
+set -euo pipefail
+
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
+[[ $# -ge 1 ]] || usage 1
+[[ "$1" == "-h" || "$1" == "--help" ]] && usage 0
+file="$1"; shift
+lang=""; fmt="text"; out=""
+while getopts "l:f:o:h" opt; do
+  case "$opt" in
+    l) lang="$OPTARG" ;;
+    f) fmt="$OPTARG" ;;
+    o) out="$OPTARG" ;;
+    h) usage 0 ;;
+    *) usage 1 ;;
+  esac
+done
+
+[[ -f "$file" ]] || { echo "Datei nicht gefunden: $file" >&2; exit 1; }
+
+if [[ -r /etc/whisper.env ]]; then
+  key_from_env="$(grep -m1 '^WHISPER_API_KEY=' /etc/whisper.env | cut -d= -f2-)"
+fi
+url="${WHISPER_URL:-http://127.0.0.1:9000}"
+key="${WHISPER_API_KEY:-${key_from_env:-}}"
+
+case "$fmt" in
+  text) ext=txt ;; srt) ext=srt ;; vtt) ext=vtt ;; json|verbose_json) ext=json ;;
+  *) echo "Unbekanntes Format: $fmt (text, srt, vtt, json, verbose_json)" >&2; exit 1 ;;
+esac
+[[ -n "$out" ]] || out="${file%.*}.$ext"
+
+# Dauer anzeigen, damit man weiß, wie lange es ungefähr dauert
+py=/opt/whisper-claude/venv/bin/python
+if [[ -x "$py" ]]; then
+  dur="$("$py" -c 'import av,sys
+try:
+    c=av.open(sys.argv[1]); print(int(c.duration/1e6) if c.duration else "")
+except Exception: print("")' "$file" 2>/dev/null || true)"
+  [[ -n "$dur" ]] && echo "Dauer: $((dur/60)) min $((dur%60)) s – Transkription läuft ..." >&2
+fi
+
+args=(-sS --fail-with-body -X POST "$url/v1/audio/transcriptions"
+      -F "file=@$file" -F "model=whisper-1" -F "response_format=$fmt")
+[[ -n "$lang" ]] && args+=(-F "language=$lang")
+[[ -n "$key" ]] && args+=(-H "Authorization: Bearer $key")
+
+start=$SECONDS
+if ! curl "${args[@]}" -o "$out"; then
+  echo >&2; echo "Fehler bei der Transkription (Server: $url)." >&2
+  [[ -f "$out" ]] && { cat "$out" >&2; rm -f "$out"; }
+  exit 1
+fi
+echo "Fertig nach $((SECONDS-start)) s, gespeichert: $out" >&2
+cat "$out"
+echo

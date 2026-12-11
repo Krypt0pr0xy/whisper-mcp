@@ -28,6 +28,13 @@ if [[ -n "$missing" ]]; then
   echo "$missing" | sed 's/=$//; s/^/  /'
 fi
 
+# Befehl "transkribieren" und Claude-Code-Skill (für Claude Remote / claude-rc auf diesem Server)
+ln -sfn "$REPO_DIR/claude-code/transkribieren" /usr/local/bin/transkribieren
+if [[ -d /root/.claude ]]; then
+  mkdir -p /root/.claude/skills
+  ln -sfn "$REPO_DIR/claude-code/skill" /root/.claude/skills/transkribieren
+fi
+
 systemctl restart whisper
 
 if [[ "$before" == "$after" ]]; then

@@ -42,6 +42,13 @@ install -m 0644 "$REPO_DIR/server/whisper.service" /etc/systemd/system/whisper.s
 systemctl daemon-reload
 systemctl enable --now whisper
 
+# Befehl "transkribieren" und Claude-Code-Skill (für Claude Remote / claude-rc auf diesem Server)
+ln -sfn "$REPO_DIR/claude-code/transkribieren" /usr/local/bin/transkribieren
+if [[ -d /root/.claude ]]; then
+  mkdir -p /root/.claude/skills
+  ln -sfn "$REPO_DIR/claude-code/skill" /root/.claude/skills/transkribieren
+fi
+
 cat <<EOF
 
 Fertig. Beim ersten Start wird das Modell heruntergeladen (kann ein paar Minuten dauern).

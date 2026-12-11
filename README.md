@@ -93,6 +93,21 @@ Claude hat danach zwei Tools:
 
 Update des Connectors: `git pull` im Repo-Ordner, dann Claude Desktop neu starten.
 
+## Von überall: Claude Remote auf dem Server
+
+Läuft auf demselben Server auch Claude Code mit Remote Control (z. B. über
+[claude-rc](https://github.com/Krypt0pr0xy/claude-rc)), braucht es weder Connector noch Tunnel:
+Sitzungen aus claude.ai/code oder der Claude-App laufen dann direkt auf dem Server, und eine im
+Chat geschickte Datei liegt dort lokal.
+
+`install.sh` richtet dafür zusätzlich ein:
+
+- den Befehl `transkribieren DATEI [-l SPRACHE] [-f FORMAT] [-o AUSGABE]`
+- den Skill `transkribieren` unter `/root/.claude/skills/`, damit Claude den Befehl von selbst nutzt
+
+Dann reicht es, in einer Sitzung eine Aufnahme zu schicken und z. B. „Fasse mir diese Aufnahme
+zusammen“ zu schreiben – vom PC oder vom Handy, auch unterwegs.
+
 ## Sicherheit
 
 Der Server lauscht auf Port 9000 und ist per API-Schlüssel geschützt, die Verbindung ist aber
