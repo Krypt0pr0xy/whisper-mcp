@@ -4,8 +4,8 @@ Endpunkte:  POST /v1/audio/transcriptions   GET /v1/models   GET /health
 Konfiguration über /etc/whisper.env (siehe install.sh).
 """
 
-import json
 import os
+import secrets
 import tempfile
 import threading
 from pathlib import Path
@@ -21,9 +21,13 @@ COMPUTE_TYPE = os.environ.get("WHISPER_COMPUTE_TYPE", "int8")
 BEAM = int(os.environ.get("WHISPER_BEAM", "5"))
 API_KEY = os.environ.get("WHISPER_API_KEY", "")
 MODEL_DIR = os.environ.get("WHISPER_MODEL_DIR", "/var/lib/whisper/models")
+MAX_UPLOAD_MB = int(os.environ.get("WHISPER_MAX_UPLOAD_MB", "2048"))
+FORMATS = {"json", "text", "srt", "vtt", "verbose_json"}
 
 if LANGUAGE == "auto":
     LANGUAGE = None
+if not API_KEY:
+    print("WARNUNG: WHISPER_API_KEY ist leer – der Server ist ohne Authentifizierung erreichbar.", flush=True)
 
 model = WhisperModel(
     MODEL, device="cpu", compute_type=COMPUTE_TYPE,
@@ -36,7 +40,7 @@ app = FastAPI(title="whisper")
 
 
 def check_key(authorization: str | None = Header(default=None)):
-    if API_KEY and authorization != f"Bearer {API_KEY}":
+    if API_KEY and not secrets.compare_digest(authorization or "", f"Bearer {API_KEY}"):
         raise HTTPException(status_code=401, detail="Ungültiger API-Schlüssel")
 
 
@@ -66,15 +70,24 @@ def transcribe(
     response_format: str = Form("json"),
     prompt: str | None = Form(None),
 ):
+    if response_format not in FORMATS:
+        raise HTTPException(400, f"Unbekanntes response_format: {response_format}")
+    if language in (None, "", "auto"):
+        language = None if language == "auto" else LANGUAGE
+
     suffix = Path(file.filename or "audio").suffix
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=True) as tmp:
+        size = 0
         while chunk := file.file.read(1024 * 1024):
+            size += len(chunk)
+            if size > MAX_UPLOAD_MB * 1024 * 1024:
+                raise HTTPException(413, f"Datei größer als {MAX_UPLOAD_MB} MB")
             tmp.write(chunk)
         tmp.flush()
         with job_lock:
             segments, info = model.transcribe(
                 tmp.name,
-                language=(language or LANGUAGE),
+                language=language,
                 beam_size=BEAM,
                 vad_filter=True,  # überspringt Stille, spart viel Zeit
                 initial_prompt=prompt,

@@ -13,7 +13,8 @@ Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
 ProtectSystem=full
-ReadWritePaths=/var/lib/whisper /tmp
+PrivateTmp=true
+ReadWritePaths=/var/lib/whisper
 
 [Install]
 WantedBy=multi-user.target
