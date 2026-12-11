@@ -43,7 +43,8 @@ curl http://localhost:9000/health      # Test
 journalctl -u whisper -f               # Logs
 ```
 
-**Einstellungen** stehen in `/etc/whisper.env` (Modell, Sprache, Threads, API-Schlüssel).
+**Einstellungen** stehen in `/etc/whisper.env` (Modell, Sprache, Threads, API-Schlüssel,
+maximale Upload-Größe).
 Nach Änderungen: `systemctl restart whisper`.
 
 **Update:**
@@ -87,7 +88,7 @@ Eintrag aus [`client/claude_desktop_config.example.json`](client/claude_desktop_
 
 Claude hat danach zwei Tools:
 
-- `transcribe` – Datei per Pfad transkribieren (optional Sprache und Format, z. B. `srt`)
+- `transcribe` – Audio-/Videodatei per Pfad transkribieren (optional Sprache und Format, z. B. `srt`)
 - `whisper_status` – prüft, ob der Server erreichbar ist
 
 Update des Connectors: `git pull` im Repo-Ordner, dann Claude Desktop neu starten.

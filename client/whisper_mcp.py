@@ -17,6 +17,7 @@ from mcp.server.fastmcp import FastMCP
 WHISPER_URL = os.environ.get("WHISPER_URL", "http://127.0.0.1:9000").rstrip("/")
 WHISPER_API_KEY = os.environ.get("WHISPER_API_KEY", "")
 TIMEOUT_SECONDS = float(os.environ.get("WHISPER_TIMEOUT", "3600"))  # lange Dateien
+HEADERS = {"Authorization": f"Bearer {WHISPER_API_KEY}"} if WHISPER_API_KEY else {}
 
 AUDIO_EXTENSIONS = {
     ".mp3", ".wav", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".flac", ".wma", ".amr",
@@ -36,7 +37,8 @@ async def transcribe(
 
     Args:
         file_path: Absoluter Pfad zur Datei auf diesem Computer (mp3, wav, m4a, mp4 ...).
-        language: Sprachcode wie "de" oder "en"; leer lassen für Serverstandard.
+        language: Sprachcode wie "de" oder "en", "auto" für automatische Erkennung;
+            leer lassen für den Serverstandard.
         response_format: "text", "srt", "vtt", "json" oder "verbose_json" (mit Zeitstempeln).
     """
     path = Path(file_path).expanduser()
@@ -48,14 +50,13 @@ async def transcribe(
     data = {"model": "whisper-1", "response_format": response_format}
     if language:
         data["language"] = language
-    headers = {"Authorization": f"Bearer {WHISPER_API_KEY}"} if WHISPER_API_KEY else {}
 
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
             with path.open("rb") as f:
                 resp = await client.post(
                     f"{WHISPER_URL}/v1/audio/transcriptions",
-                    headers=headers,
+                    headers=HEADERS,
                     data=data,
                     files={"file": (path.name, f)},
                 )
@@ -72,10 +73,9 @@ async def transcribe(
 @mcp.tool()
 async def whisper_status() -> str:
     """Prüft, ob der Whisper-Server erreichbar ist, und listet die Modelle."""
-    headers = {"Authorization": f"Bearer {WHISPER_API_KEY}"} if WHISPER_API_KEY else {}
     try:
         async with httpx.AsyncClient(timeout=15) as client:
-            resp = await client.get(f"{WHISPER_URL}/v1/models", headers=headers)
+            resp = await client.get(f"{WHISPER_URL}/v1/models", headers=HEADERS)
         return f"{resp.status_code}: {resp.text[:1000]}"
     except httpx.HTTPError as e:
         return f"Server nicht erreichbar ({WHISPER_URL}): {e}"
