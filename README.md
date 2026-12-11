@@ -31,7 +31,7 @@ Dazu ca. 20 GB Speicher.
 
 ```bash
 apt update && apt install -y git
-git clone https://github.com/<DEIN-NAME>/whisper-claude.git /opt/whisper-claude
+git clone https://github.com/Krypt0pr0xy/whisper-mcp.git /opt/whisper-claude
 bash /opt/whisper-claude/server/install.sh
 ```
 
@@ -74,7 +74,7 @@ Stille wird automatisch übersprungen, Aufträge laufen nacheinander.
 Auf dem Rechner, auf dem Claude Desktop läuft:
 
 ```bash
-git clone https://github.com/<DEIN-NAME>/whisper-claude.git
+git clone https://github.com/Krypt0pr0xy/whisper-mcp.git whisper-claude
 cd whisper-claude/client
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt        # Windows: .venv\Scripts\pip

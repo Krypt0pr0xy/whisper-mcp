@@ -2,7 +2,7 @@
 # Erstinstallation des Whisper-Servers im Debian-LXC (Debian 12/13), ohne Docker.
 #
 #   apt install -y git
-#   git clone https://github.com/<DEIN-NAME>/whisper-claude.git /opt/whisper-claude
+#   git clone https://github.com/Krypt0pr0xy/whisper-mcp.git /opt/whisper-claude
 #   bash /opt/whisper-claude/server/install.sh
 set -euo pipefail
 
