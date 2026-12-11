@@ -1,0 +1,19 @@
+[Unit]
+Description=Whisper Transkriptions-Server (faster-whisper)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=whisper
+Group=whisper
+EnvironmentFile=/etc/whisper.env
+Environment=HF_HOME=/var/lib/whisper/hf
+ExecStart=/opt/whisper-claude/venv/bin/uvicorn whisper_server:app --app-dir /opt/whisper-claude/server --host 0.0.0.0 --port 9000 --timeout-keep-alive 3600
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/whisper /tmp
+
+[Install]
+WantedBy=multi-user.target

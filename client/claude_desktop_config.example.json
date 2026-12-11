@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "whisper": {
+      "command": "/PFAD/ZU/whisper-claude/client/.venv/bin/python",
+      "args": ["/PFAD/ZU/whisper-claude/client/whisper_mcp.py"],
+      "env": {
+        "WHISPER_URL": "http://192.168.1.50:9000",
+        "WHISPER_API_KEY": "SCHLUESSEL_AUS_ETC_WHISPER_ENV"
+      }
+    }
+  }
+}
